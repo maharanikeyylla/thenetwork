@@ -29,6 +29,20 @@ describe("quint-check cache key", () => {
     expect(unrelatedChanged).toBe(baseline);
   });
 
+  it("changes when memory.ts, process.ts, or streams.ts changes", () => {
+    const text = "module probe\n";
+    const baseline = modelCacheKey(text, false, false, Number.POSITIVE_INFINITY);
+
+    const memoryChanged = modelCacheKey(text, false, false, Number.POSITIVE_INFINITY, mutatedReader("tools/vibestack/vibestack/memory.ts"));
+    const processChanged = modelCacheKey(text, false, false, Number.POSITIVE_INFINITY, mutatedReader("packages/core/src/runtime/process.ts"));
+    const streamsChanged = modelCacheKey(text, false, false, Number.POSITIVE_INFINITY, mutatedReader("packages/core/src/runtime/streams.ts"));
+
+    expect(memoryChanged).not.toBe(baseline);
+    expect(processChanged).not.toBe(baseline);
+    expect(streamsChanged).not.toBe(baseline);
+    expect(new Set([baseline, memoryChanged, processChanged, streamsChanged]).size).toBe(4);
+  });
+
   it("changes when check options or model text change", () => {
     const base = modelCacheKey("module a\n", false, false, Number.POSITIVE_INFINITY);
     expect(modelCacheKey("module b\n", false, false, Number.POSITIVE_INFINITY)).not.toBe(base);
