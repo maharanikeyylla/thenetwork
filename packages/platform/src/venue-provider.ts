@@ -115,9 +115,6 @@ function mapYelpCategory(categories: Array<{ alias?: string; title?: string }> =
   if (aliases.some(a => a.includes("food_court") || a.includes("foodhall"))) {
     return { category: "food_hall", isBarOnly: false, isAlcoholCentric: false, alcoholOptional: true, ageMin: 0 };
   }
-  // Alcohol categories win over cafe-like ones: a hybrid bar/cafe is a bar, not a plain cafe,
-  // so it is not recorded ageMin 0 and matched to under-21 members as if it were one.
-  // Yelp's "pubs" and "danceclubs" aliases are pub/nightclub venues, not cafes.
   if (aliases.some(a => a.includes("brewer"))) {
     return { category: "brewery", isBarOnly: false, isAlcoholCentric: true, alcoholOptional: true, ageMin: 21 };
   }
@@ -346,14 +343,6 @@ function mapGoogleTypes(types: string[] = []): {
   ageMin: number;
 } {
   const set = new Set(types.map(t => t.toLowerCase()));
-  // Alcohol types win over cafe-like ones: a hybrid bar/cafe is a bar, not a plain cafe, so it is
-  // not recorded ageMin 0 and matched to under-21 members as if it were one. This mirrors the
-  // isGooglePlaceMinorSafe set (bar, night_club, pub, wine_bar, brewery, liquor_store): a
-  // nightclub, pub or liquor store that also carries a cafe type is still alcohol-centric.
-  // VenueCategory has no liquor-store value, so it records as an alcohol-centric 21+ venue
-  // (cocktail_bar with isBarOnly false, like brewery/wine_bar) rather than a bar-only one.
-  // A drinking venue that is also a restaurant stays the deliberate diner exception below:
-  // without the cafe-branch guard, bar+restaurant+cafe would match cafe instead of diner.
   const dinerException = (set.has("bar") || set.has("night_club") || set.has("pub") || set.has("liquor_store")) && set.has("restaurant");
   if (set.has("brewery")) return { category: "brewery", isBarOnly: false, isAlcoholCentric: true, alcoholOptional: true, ageMin: 21 };
   if (set.has("wine_bar")) return { category: "wine_bar", isBarOnly: false, isAlcoholCentric: true, alcoholOptional: true, ageMin: 21 };
